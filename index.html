@@ -395,32 +395,26 @@ async function fetchWithProxy(url, proxyIdx = 0) {
 function detectAvailability(html) {
   const lower = html.toLowerCase();
 
-  // Kesin müsait değil — Wyndham'ın gösterdiği hata mesajı
-  if (lower.includes('this hotel is not available for your dates')) {
-    return { available: false, reason: 'Müsait değil' };
-  }
-
-  // Kesin müsait — "Free Nights" + puan göstergesi
-  if (lower.includes('free nights') && (lower.includes('pts/night') || lower.includes('pts night'))) {
-    return { available: true, hints: ['Free Nights bulundu'] };
-  }
-
-  // Yalnız "free night" geçiyorsa da müsait say
-  if (lower.includes('free night') && lower.includes('pts')) {
-    return { available: true, hints: ['Free Night bulundu'] };
-  }
-
-  // Sayfa yüklenmemiş ya da içerik gelmemiş
+  // Sayfa yüklenmemiş
   if (lower.length < 500) {
     return { available: false, reason: 'Sayfa yüklenemedi' };
   }
 
-  // Sayfada oda listesi var ama "free night" yok — puan odası yok ama normal oda var
-  if (lower.includes('per night') || lower.includes('book now') || lower.includes('select room')) {
-    return { available: false, reason: 'Puan odası yok (normal oda var)' };
+  // Kesin müsait değil — Wyndham'ın hata mesajı
+  if (lower.includes('this hotel is not available for your dates')) {
+    return { available: false, reason: 'Müsait değil' };
   }
 
-  return { available: false, reason: 'İçerik okunamadı' };
+  // "Free Nights" başlığı ile "pts/night" aynı sayfada VE birbirine yakın olmalı
+  // (footer/menüde geçen genel "free night" ifadelerini eliyor)
+  const fnIdx = lower.indexOf('free nights');
+  const ptsIdx = lower.indexOf('pts/night');
+
+  if (fnIdx !== -1 && ptsIdx !== -1 && Math.abs(fnIdx - ptsIdx) < 600) {
+    return { available: true, hints: ['Free Nights + PTS/NIGHT'] };
+  }
+
+  return { available: false, reason: 'Puan odası yok' };
 }
 
 let allResults = [];
