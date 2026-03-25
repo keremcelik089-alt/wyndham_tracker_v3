@@ -394,21 +394,33 @@ async function fetchWithProxy(url, proxyIdx = 0) {
 
 function detectAvailability(html) {
   const lower = html.toLowerCase();
-  // Müsait olmama işaretleri
-  const noAvail = ['no rooms available','no availability','sold out','0 rooms'];
-  if (noAvail.some(s => lower.includes(s))) return { available: false, reason: 'Müsait değil' };
 
-  // Puan odası işaretleri
-  const pointHints = ['go free', 'use points', 'free night', 'wyndham rewards', 'pts night', 'award'];
-  const found = pointHints.filter(s => lower.includes(s));
-  if (found.length > 0) return { available: true, hints: found };
+  // Kesin müsait değil — Wyndham'ın gösterdiği hata mesajı
+  if (lower.includes('this hotel is not available for your dates')) {
+    return { available: false, reason: 'Müsait değil' };
+  }
 
-  // Genel oda var mı? (puan olmasa bile sayfada oda var mı)
-  const roomHints = ['per night', 'select room', 'book now', 'room type'];
-  const roomFound = roomHints.filter(s => lower.includes(s));
-  if (roomFound.length > 0) return { available: null, reason: 'Oda var ama puan odası belirsiz', hints: roomFound };
+  // Kesin müsait — "Free Nights" + puan göstergesi
+  if (lower.includes('free nights') && (lower.includes('pts/night') || lower.includes('pts night'))) {
+    return { available: true, hints: ['Free Nights bulundu'] };
+  }
 
-  return { available: false, reason: 'İçerik yüklenemedi' };
+  // Yalnız "free night" geçiyorsa da müsait say
+  if (lower.includes('free night') && lower.includes('pts')) {
+    return { available: true, hints: ['Free Night bulundu'] };
+  }
+
+  // Sayfa yüklenmemiş ya da içerik gelmemiş
+  if (lower.length < 500) {
+    return { available: false, reason: 'Sayfa yüklenemedi' };
+  }
+
+  // Sayfada oda listesi var ama "free night" yok — puan odası yok ama normal oda var
+  if (lower.includes('per night') || lower.includes('book now') || lower.includes('select room')) {
+    return { available: false, reason: 'Puan odası yok (normal oda var)' };
+  }
+
+  return { available: false, reason: 'İçerik okunamadı' };
 }
 
 let allResults = [];
