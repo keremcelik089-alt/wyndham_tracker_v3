@@ -374,22 +374,27 @@ function buildURL(base, ci, co) {
   return `${base}?brand_id=ALL&checkInDate=${encodeURIComponent(ci)}&checkOutDate=${encodeURIComponent(co)}&useWRPoints=true&children=0&adults=1&rooms=1`;
 }
 
-// CORS proxy'ler — birini dener, olmazsa diğerine geçer
+// CORS proxy listesi — sırayla dener
 const PROXIES = [
-  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
-  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  u => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+  u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  u => `https://proxy.cors.sh/${u}`,
+  u => `https://thingproxy.freeboard.io/fetch/${u}`,
 ];
 
-async function fetchWithProxy(url, proxyIdx = 0) {
-  if (proxyIdx >= PROXIES.length) throw new Error('Tüm proxy\'ler başarısız');
-  try {
-    const proxyUrl = PROXIES[proxyIdx](url);
-    const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(15000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.text();
-  } catch(e) {
-    return fetchWithProxy(url, proxyIdx + 1);
+async function fetchWithProxy(url) {
+  let lastErr = '';
+  for (let i = 0; i < PROXIES.length; i++) {
+    try {
+      const res = await fetch(PROXIES[i](url), { signal: AbortSignal.timeout(20000) });
+      if (!res.ok) { lastErr = 'HTTP ' + res.status; continue; }
+      const text = await res.text();
+      if (text.length < 200 || text.includes('Access Denied')) { lastErr = 'Boş/engelli yanıt'; continue; }
+      return text;
+    } catch(e) { lastErr = e.message || 'timeout'; }
+    await new Promise(r => setTimeout(r, 600));
   }
+  throw new Error('Proxy hatası: ' + lastErr);
 }
 
 function detectAvailability(html) {
