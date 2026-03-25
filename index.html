@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Wyndham Puan Odası</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0d0f;
+  --surface: #16161a;
+  --surface2: #1e1e24;
+  --border: #2a2a32;
+  --text: #e8e6f0;
+  --muted: #6b6880;
+  --accent: #7c5cfc;
+  --accent2: #a78bfa;
+  --green: #34d399;
+  --green-dim: #064e3b22;
+  --red: #f87171;
+  --red-dim: #7f1d1d22;
+  --amber: #fbbf24;
+  --amber-dim: #78350f22;
+  --priority: #f472b6;
+  --priority-dim: #83184322;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 0 0 60px;
+}
+
+/* Header */
+.header {
+  padding: 28px 20px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.logo {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  color: var(--accent2);
+  letter-spacing: 0.05em;
+}
+.last-check {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+}
+
+/* Big button */
+.check-btn {
+  width: 100%;
+  padding: 16px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-size: 16px;
+  font-weight: 600;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.check-btn:active { transform: scale(0.98); }
+.check-btn:disabled {
+  background: var(--surface2);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.check-btn .spinner {
+  width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: none;
+}
+.check-btn.loading .spinner { display: block; }
+.check-btn.loading .btn-icon { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Progress */
+.progress-bar {
+  height: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-top: 12px;
+  overflow: hidden;
+  display: none;
+}
+.progress-bar.show { display: block; }
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--priority));
+  border-radius: 2px;
+  transition: width 0.3s ease;
+  width: 0%;
+}
+.progress-text {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  margin-top: 6px;
+  display: none;
+  text-align: center;
+}
+.progress-text.show { display: block; }
+
+/* Stats bar */
+.stats {
+  display: flex;
+  gap: 8px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.stat {
+  flex: 1;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  text-align: center;
+}
+.stat .val {
+  font-size: 22px;
+  font-weight: 600;
+  font-family: 'DM Mono', monospace;
+  line-height: 1;
+}
+.stat .lbl { font-size: 10px; color: var(--muted); margin-top: 4px; }
+.stat.green .val { color: var(--green); }
+.stat.amber .val { color: var(--amber); }
+
+/* Filter chips */
+.filters {
+  display: flex;
+  gap: 6px;
+  padding: 12px 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+}
+.filters::-webkit-scrollbar { display: none; }
+.chip {
+  flex-shrink: 0;
+  font-size: 12px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* Section label */
+.section-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  padding: 16px 20px 8px;
+  text-transform: uppercase;
+}
+
+/* Result cards */
+.card {
+  margin: 0 16px 8px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  transition: all 0.2s;
+}
+.card.available {
+  background: var(--green-dim);
+  border-color: #34d39933;
+}
+.card.priority {
+  background: var(--priority-dim);
+  border-color: #f472b655;
+}
+.card.error {
+  background: var(--red-dim);
+  border-color: #f8717133;
+}
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.hotel-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  flex: 1;
+}
+.badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-family: 'DM Mono', monospace;
+}
+.badge.green { background: #064e3b; color: var(--green); }
+.badge.red { background: #450a0a; color: var(--red); }
+.badge.amber { background: var(--amber-dim); color: var(--amber); }
+.badge.priority { background: #500724; color: var(--priority); }
+
+.dates {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 8px;
+}
+.card a {
+  font-size: 12px;
+  color: var(--accent2);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.card a:after { content: '→'; }
+.rooms-found {
+  font-size: 11px;
+  color: var(--green);
+  margin-top: 4px;
+}
+
+/* Empty / idle state */
+.idle {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--muted);
+}
+.idle .big { font-size: 48px; margin-bottom: 16px; }
+.idle p { font-size: 14px; line-height: 1.6; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 20px;
+  font-size: 13px;
+  white-space: nowrap;
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  z-index: 999;
+  max-width: 90vw;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+.toast.success { border-color: #34d39955; color: var(--green); }
+.toast.info { border-color: #7c5cfc55; color: var(--accent2); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">// wyndham tracker</div>
+    <div class="last-check" id="last-check">henüz kontrol edilmedi</div>
+  </div>
+  <button class="check-btn" id="check-btn" onclick="startCheck()">
+    <span class="btn-icon">⟳</span>
+    <div class="spinner"></div>
+    <span id="btn-text">Tüm Otelleri Kontrol Et</span>
+  </button>
+  <div class="progress-bar" id="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  <div class="progress-text" id="progress-text"></div>
+</div>
+
+<div class="stats" id="stats" style="display:none">
+  <div class="stat green"><div class="val" id="stat-avail">0</div><div class="lbl">Müsait</div></div>
+  <div class="stat"><div class="val" id="stat-total">0</div><div class="lbl">Kontrol</div></div>
+  <div class="stat amber"><div class="val" id="stat-hotels">9</div><div class="lbl">Otel</div></div>
+</div>
+
+<div class="filters" id="filters" style="display:none"></div>
+
+<div id="results-area">
+  <div class="idle">
+    <div class="big">🏨</div>
+    <p>Butona bas, tüm oteller<br>ve tarihler otomatik kontrol edilsin.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const HOTELS = [
+  { name: "Wyndham Alanya", slug: "wyndham-alanya", priority: true,
+    base: "https://www.wyndhamhotels.com/wyndham/antalya-turkiye/wyndham-alanya/rooms-rates" },
+  { name: "Ramada Resort Akbuk", slug: "ramada-akbuk", priority: false,
+    base: "https://www.wyndhamhotels.com/ramada/aydin-turkiye/ramada-resort-akbuk/rooms-rates" },
+  { name: "Ramada Suites Kuşadası", slug: "ramada-suites-kusadasi", priority: false,
+    base: "https://www.wyndhamhotels.com/ramada/kusadasi-turkiye/ramada-hotel-and-suites-kusadasi/rooms-rates" },
+  { name: "Ramada Resort Kuşadası", slug: "ramada-resort-kusadasi", priority: false,
+    base: "https://www.wyndhamhotels.com/ramada/kusadasi-turkiye/ramada-resort-kusadasi/rooms-rates" },
+  { name: "Ramada Tire İzmir", slug: "ramada-tire", priority: false,
+    base: "https://www.wyndhamhotels.com/ramada/izmir-turkiye/ramada-by-wyndham-tire/rooms-rates" },
+  { name: "Wyndham Garden Lara", slug: "wyndham-lara", priority: false,
+    base: "https://www.wyndhamhotels.com/wyndham-garden/antalya-turkiye/wyndham-garden-lara/rooms-rates" },
+  { name: "Ramada Resort Lara", slug: "ramada-lara", priority: false,
+    base: "https://www.wyndhamhotels.com/ramada/antalya-turkiye/ramada-resort-lara/rooms-rates" },
+  { name: "Ramada Resort Side", slug: "ramada-side", priority: false,
+    base: "https://www.wyndhamhotels.com/ramada/antalya-turkiye/ramada-resort-side/rooms-rates" },
+  { name: "Ramada Encore İzmir", slug: "ramada-encore", priority: false,
+    base: "https://www.wyndhamhotels.com/ramada/izmir-turkiye/ramada-encore-izmir/rooms-rates" },
+];
+
+function genDates() {
+  const ranges = [];
+  // 29 Haziran'dan başla, Temmuz sonuna kadar her Pazartesiyi bul
+  const start = new Date(2026, 5, 29); // Haz 29
+  const limit = new Date(2026, 6, 31); // Tem 31
+
+  for (let d = new Date(start); d <= limit; d.setDate(d.getDate() + 1)) {
+    if (d.getDay() === 1) { // Pazartesi
+      const mon = new Date(d);
+      const wed = new Date(d); wed.setDate(wed.getDate() + 2);
+      const fri = new Date(d); fri.setDate(fri.getDate() + 4);
+
+      const fmt = x => `${x.getMonth()+1}/${x.getDate()}/${x.getFullYear()}`;
+      const lbl = x => x.toLocaleDateString('tr-TR', {day:'numeric',month:'short'});
+
+      if (fri <= limit) {
+        ranges.push({ ci: fmt(mon), co: fmt(fri), label: `${lbl(mon)} Pzt → ${lbl(fri)} Cum`, nights: 4 });
+      }
+      if (wed <= limit) {
+        ranges.push({ ci: fmt(mon), co: fmt(wed), label: `${lbl(mon)} Pzt → ${lbl(wed)} Çar`, nights: 2 });
+        ranges.push({ ci: fmt(wed), co: fmt(fri), label: `${lbl(wed)} Çar → ${lbl(fri)} Cum`, nights: 2 });
+      }
+    }
+  }
+  return ranges;
+}
+
+function buildURL(base, ci, co) {
+  return `${base}?brand_id=ALL&checkInDate=${encodeURIComponent(ci)}&checkOutDate=${encodeURIComponent(co)}&useWRPoints=true&children=0&adults=1&rooms=1`;
+}
+
+// CORS proxy'ler — birini dener, olmazsa diğerine geçer
+const PROXIES = [
+  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+];
+
+async function fetchWithProxy(url, proxyIdx = 0) {
+  if (proxyIdx >= PROXIES.length) throw new Error('Tüm proxy\'ler başarısız');
+  try {
+    const proxyUrl = PROXIES[proxyIdx](url);
+    const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.text();
+  } catch(e) {
+    return fetchWithProxy(url, proxyIdx + 1);
+  }
+}
+
+function detectAvailability(html) {
+  const lower = html.toLowerCase();
+  // Müsait olmama işaretleri
+  const noAvail = ['no rooms available','no availability','sold out','0 rooms'];
+  if (noAvail.some(s => lower.includes(s))) return { available: false, reason: 'Müsait değil' };
+
+  // Puan odası işaretleri
+  const pointHints = ['go free', 'use points', 'free night', 'wyndham rewards', 'pts night', 'award'];
+  const found = pointHints.filter(s => lower.includes(s));
+  if (found.length > 0) return { available: true, hints: found };
+
+  // Genel oda var mı? (puan olmasa bile sayfada oda var mı)
+  const roomHints = ['per night', 'select room', 'book now', 'room type'];
+  const roomFound = roomHints.filter(s => lower.includes(s));
+  if (roomFound.length > 0) return { available: null, reason: 'Oda var ama puan odası belirsiz', hints: roomFound };
+
+  return { available: false, reason: 'İçerik yüklenemedi' };
+}
+
+let allResults = [];
+let activeFilter = 'all';
+
+async function startCheck() {
+  const btn = document.getElementById('check-btn');
+  const btnText = document.getElementById('btn-text');
+  const progressBar = document.getElementById('progress-bar');
+  const progressFill = document.getElementById('progress-fill');
+  const progressText = document.getElementById('progress-text');
+
+  btn.disabled = true;
+  btn.classList.add('loading');
+  btnText.textContent = 'Kontrol ediliyor...';
+  progressBar.classList.add('show');
+  progressText.classList.add('show');
+  document.getElementById('stats').style.display = 'flex';
+  document.getElementById('filters').style.display = 'flex';
+
+  const dates = genDates();
+  const total = HOTELS.length * dates.length;
+  let done = 0;
+  allResults = [];
+
+  // Filtre butonlarını kur
+  buildFilters();
+  renderResults();
+
+  for (const hotel of HOTELS) {
+    for (const dr of dates) {
+      const url = buildURL(hotel.base, dr.ci, dr.co);
+      let result = {
+        hotel: hotel.name, slug: hotel.slug, priority: hotel.priority,
+        dates: dr.label, nights: dr.nights, url, available: false, error: null, hints: []
+      };
+
+      try {
+        const html = await fetchWithProxy(url);
+        const det = detectAvailability(html);
+        result.available = det.available === true;
+        result.uncertain = det.available === null;
+        result.hints = det.hints || [];
+        result.reason = det.reason || '';
+      } catch(e) {
+        result.error = 'Bağlantı hatası';
+      }
+
+      allResults.push(result);
+      done++;
+      const pct = Math.round((done / total) * 100);
+      progressFill.style.width = pct + '%';
+      progressText.textContent = `${hotel.name} — ${dr.label} (${done}/${total})`;
+      document.getElementById('stat-total').textContent = done;
+      document.getElementById('stat-avail').textContent = allResults.filter(r => r.available).length;
+
+      renderResults();
+      await new Promise(r => setTimeout(r, 200)); // Rate limit koruması
+    }
+  }
+
+  // Tamamlandı
+  btn.disabled = false;
+  btn.classList.remove('loading');
+  btnText.textContent = 'Tekrar Kontrol Et';
+  progressBar.classList.remove('show');
+  progressText.classList.remove('show');
+
+  const now = new Date();
+  document.getElementById('last-check').textContent =
+    now.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'});
+
+  const availCount = allResults.filter(r => r.available).length;
+  const priorityAvail = allResults.filter(r => r.available && r.priority).length;
+
+  if (priorityAvail > 0) {
+    showToast(`⭐ Wyndham Alanya'da ${priorityAvail} müsait tarih!`, 'success');
+  } else if (availCount > 0) {
+    showToast(`✅ ${availCount} müsait puan odası bulundu!`, 'success');
+  } else {
+    showToast('Şu an müsait puan odası yok.', 'info');
+  }
+}
+
+function buildFilters() {
+  const bar = document.getElementById('filters');
+  bar.innerHTML = `<div class="chip active" onclick="setFilter('all',this)">Tümü</div>
+    <div class="chip" onclick="setFilter('available',this)">Sadece Müsait</div>`;
+  HOTELS.forEach(h => {
+    bar.innerHTML += `<div class="chip" onclick="setFilter('${h.slug}',this)">${h.name.split(' ').slice(0,2).join(' ')}</div>`;
+  });
+}
+
+function setFilter(f, el) {
+  activeFilter = f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderResults();
+}
+
+function renderResults() {
+  let data = allResults;
+  if (activeFilter === 'available') data = data.filter(r => r.available || r.uncertain);
+  else if (activeFilter !== 'all') data = data.filter(r => r.slug === activeFilter);
+
+  if (data.length === 0) {
+    document.getElementById('results-area').innerHTML =
+      `<div class="idle"><div class="big">🔍</div><p>Bu filtrede sonuç yok.</p></div>`;
+    return;
+  }
+
+  const priority = data.filter(r => r.available && r.priority);
+  const avail = data.filter(r => r.available && !r.priority);
+  const uncertain = data.filter(r => r.uncertain);
+  const rest = data.filter(r => !r.available && !r.uncertain);
+
+  let html = '';
+
+  if (priority.length) {
+    html += `<div class="section-label">⭐ Öncelikli — Müsait</div>`;
+    html += priority.map(cardHTML).join('');
+  }
+  if (avail.length) {
+    html += `<div class="section-label">✅ Müsait Puan Odaları</div>`;
+    html += avail.map(cardHTML).join('');
+  }
+  if (uncertain.length) {
+    html += `<div class="section-label">⚠️ Belirsiz (Manuel Kontrol Gerekli)</div>`;
+    html += uncertain.map(cardHTML).join('');
+  }
+  if (rest.length) {
+    html += `<div class="section-label">Müsait Değil (${rest.length})</div>`;
+    html += rest.map(cardHTML).join('');
+  }
+
+  document.getElementById('results-area').innerHTML = html;
+}
+
+function cardHTML(r) {
+  const cls = r.priority && r.available ? 'card priority' :
+              r.available ? 'card available' :
+              r.uncertain ? 'card' :
+              r.error ? 'card error' : 'card';
+
+  const badge = r.priority && r.available
+    ? `<span class="badge priority">⭐ öncelik</span>`
+    : r.available
+    ? `<span class="badge green">müsait</span>`
+    : r.uncertain
+    ? `<span class="badge amber">belirsiz</span>`
+    : `<span class="badge red">yok</span>`;
+
+  const link = (r.available || r.uncertain)
+    ? `<a href="${r.url}" target="_blank">Rezervasyon sayfasını aç</a>` : '';
+
+  const hints = r.hints && r.hints.length
+    ? `<div class="rooms-found">${r.hints.join(' · ')}</div>` : '';
+
+  const err = r.error ? `<div style="font-size:11px;color:var(--red);margin-top:4px">${r.error}</div>` : '';
+
+  return `<div class="${cls}">
+    <div class="card-top">
+      <div class="hotel-name">${r.hotel}</div>
+      ${badge}
+    </div>
+    <div class="dates">${r.dates} · ${r.nights} gece</div>
+    ${link}${hints}${err}
+  </div>`;
+}
+
+function showToast(msg, type='info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+</script>
+</body>
+</html>
